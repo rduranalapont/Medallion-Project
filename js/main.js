@@ -4,10 +4,12 @@ import { prepararCombate } from "./combate.js";
 import { prepararEscenas } from "./escenas.js";
 import { dibujar } from "./render.js";
 import { cargarPersonaje } from "./estado.js";
+import { iniciarNFC } from "./nfc.js";
 import { iniciarCronometro, iniciarArchivo } from "./guardado.js";
 
 iniciarCronometro();
 iniciarArchivo();
+iniciarNFC();
 iniciarMenu();
 prepararCombate();
 prepararEscenas();
