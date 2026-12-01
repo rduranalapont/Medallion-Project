@@ -54,8 +54,9 @@
         <h1>Medallion Project</h1>
         <div id="lista-opciones">
           <button id="op-capitulos" class="opcion item" style="--i:0"><span class="titulo">Capítulos</span><span class="sub">Elige tu próxima batalla</span></button>
-          <button id="op-bestiario" class="opcion item" style="--i:1"><span class="titulo">Bestiario</span><span class="sub">Personajes y enemigos descubiertos</span></button>
-          <button id="op-ajustes" class="opcion item" style="--i:2"><span class="titulo">Ajustes</span><span class="sub">Sonido y partida guardada</span></button>
+          <button id="op-equipar" class="opcion item" style="--i:1"><span class="titulo">Habilidades</span><span class="sub">Equipa a tu personaje</span></button>
+          <button id="op-bestiario" class="opcion item" style="--i:2"><span class="titulo">Bestiario</span><span class="sub">Personajes y enemigos descubiertos</span></button>
+          <button id="op-ajustes" class="opcion item" style="--i:3"><span class="titulo">Ajustes</span><span class="sub">Sonido y partida guardada</span></button>
         </div>
       </section>
 
@@ -82,6 +83,13 @@
         <button id="btn-bestiario-volver" class="boton boton-volver-bestiario">Volver</button>
       </section>
 
+      <!-- Habilidades: equipar a tu personaje -->
+      <section id="pantalla-equipar" class="pantalla" hidden>
+        <h1>Habilidades</h1>
+        <div id="equipar-panel" class="item"></div>
+        <button id="btn-equipar-volver" class="boton volver-abajo">Volver</button>
+      </section>
+
       <section id="pantalla-ajustes" class="pantalla" hidden>
         <h2>Ajustes</h2>
         <div id="lista-sliders"></div>
@@ -101,9 +109,11 @@
         <div id="racha-hud" hidden><span>Enemigos vencidos</span><strong id="racha-actual">0</strong><span class="separador">·</span><span>Récord</span><strong id="racha-record">0</strong></div>
 
         <div id="hud-enemigo" class="hud item desde-der">
-          <div id="e-nombre" class="nombre-hud"></div>
-          <div id="e-vida" class="vida-texto"></div>
+          <div class="fila-hud"><span id="e-nombre" class="nombre-hud"></span><span id="e-vida" class="vida-texto"></span></div>
           <div class="barra"><div id="e-barra" class="relleno"></div></div>
+          <div id="e-break-caja" class="break-caja"><div class="barra-break"><div id="e-break" class="relleno-break"></div></div><span id="e-break-texto"></span></div>
+          <div id="e-intencion"></div>
+          <div id="e-estados" class="estados"></div>
         </div>
 
         <p id="mensaje-combate" role="status"></p>
@@ -111,16 +121,29 @@
         <div id="hud-jugador" class="hud item desde-izq">
           <div id="j-retrato" aria-hidden="true"></div> <!-- placeholder: aquí irá la imagen del personaje -->
           <div class="datos">
-            <div id="j-nombre" class="nombre-hud"></div>
-            <div id="j-vida" class="vida-texto"></div>
+            <div class="fila-hud"><span id="j-nombre" class="nombre-hud"></span><span id="j-vida" class="vida-texto"></span></div>
             <div class="barra"><div id="j-barra" class="relleno"></div></div>
+            <div class="fila-impulso"><span class="etq-impulso">IMPULSO</span><span id="j-impulso" class="impulso"></span></div>
+            <div id="j-estados" class="estados"></div>
           </div>
         </div>
 
         <div id="acciones" class="item desde-der" style="--i:1">
-          <button class="boton" data-accion="atacar">Atacar</button>
-          <button id="btn-secundaria" class="boton" data-accion="defender">Defender</button>
-          <button class="boton" data-accion="huir">Huir</button>
+          <div id="info-accion"></div>
+          <div id="acciones-principal">
+            <div id="rejilla-skills">
+              <button class="boton skill"></button><button class="boton skill"></button>
+              <button class="boton skill"></button><button class="boton skill"></button>
+            </div>
+            <div class="fila-clase">
+              <button id="btn-clase" class="boton"></button>
+              <button id="btn-huir" class="boton">Huir</button>
+            </div>
+          </div>
+          <div id="acciones-negar" hidden>
+            <div class="fila-clase"><button id="negar-1" class="boton"></button><button id="negar-2" class="boton"></button><button id="negar-3" class="boton"></button></div>
+            <div class="fila-clase"><button id="negar-cancelar" class="boton">Cancelar</button></div>
+          </div>
         </div>
 
         <div id="resultado" hidden>

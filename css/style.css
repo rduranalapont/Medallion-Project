@@ -306,3 +306,102 @@ h1 { position: absolute; top: 5%; left: 5%; width: 44%; font-size: 3.6cqw; }
 #resultado-detalle { max-width: 70%; margin: -1cqw 0 0; font-size: 2cqw; text-align: center; line-height: 1.45; }
 
 #lista-sliders { display: grid; gap: 1.1cqw; }
+
+/* ======================================================================
+   Combate con habilidades: impulso, break, telégrafos y estados
+   ====================================================================== */
+/* Menú principal con 4 opciones */
+#lista-opciones { top: 16%; gap: 1.4cqw; }
+.opcion { padding: 1.2cqw 2.4cqw; }
+.opcion .titulo { font-size: 2.5cqw; }
+.opcion .sub { font-size: 1.5cqw; }
+
+/* HUD */
+.fila-hud { display: flex; justify-content: space-between; align-items: baseline; gap: 1cqw; }
+.hud .nombre-hud { font-size: 1.9cqw; }
+.hud .vida-texto { font-size: 1.6cqw; margin: 0; }
+#hud-enemigo { top: 8.5%; padding: 1cqw 1.4cqw; }
+#hud-enemigo .barra { margin-top: .3cqw; }
+#hud-jugador { bottom: 4.5%; align-items: flex-start; padding: 1cqw 1.4cqw; }
+#hud-jugador .datos { display: flex; flex-direction: column; gap: .35cqw; }
+#j-retrato { width: 6.2cqw; height: 6.2cqw; font-size: 2.8cqw; }
+
+/* Barra de break (enemigo) */
+.break-caja { margin-top: .5cqw; }
+.barra-break { height: .7cqw; background: #05060f; border: 1px solid rgba(239,227,194,.3); }
+.relleno-break { height: 100%; width: 100%; background: linear-gradient(90deg, #e8b84a, #f5e17a); transition: width .35s; }
+#e-break-texto { display: block; font-size: 1.15cqw; letter-spacing: .12em; opacity: .85; margin-top: .15cqw; }
+.break-caja.roto #e-break-texto { color: #ff6f5e; opacity: 1; font-weight: 700; }
+
+/* Movimiento telegrafiado */
+#e-intencion { margin-top: .3cqw; font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.5cqw; letter-spacing: .06em; color: #d9b45a; }
+#e-intencion.peligro { color: #ff6f5e; animation: latidoTexto 1.2s ease-in-out infinite; }
+#e-intencion.aturdido { color: #8fd88f; }
+@keyframes latidoTexto { 50% { opacity: .55; } }
+
+/* Impulso: 3 segmentos */
+.fila-impulso { display: flex; align-items: center; gap: .8cqw; }
+.etq-impulso { font-size: 1.1cqw; letter-spacing: .15em; opacity: .75; }
+.impulso { display: flex; gap: .35cqw; }
+.impulso i { width: 3.2cqw; height: .95cqw; background: #05060f; border: 1px solid rgba(217,180,90,.6); transform: skewX(-18deg); transition: background .2s, box-shadow .2s; }
+.impulso i.lleno { background: linear-gradient(180deg, #ffe38a, #d9a43a); box-shadow: 0 0 .8cqw rgba(255,214,102,.55); }
+
+/* Etiquetas de estados */
+.estados { display: flex; flex-wrap: wrap; gap: .35cqw; margin-top: .2cqw; }
+.estados:empty { display: none; }
+.estado { font-size: 1.1cqw; padding: .12cqw .5cqw; border: 1px solid; background: rgba(5,6,15,.7); letter-spacing: .03em; }
+.estado.buff { border-color: #6fd08c; color: #aef0c1; } .estado.debuff { border-color: #ff6f5e; color: #ffb3a8; }
+.estado.dot { border-color: #b98cff; color: #dcc6ff; } .estado.marca { border-color: #d9b45a; color: #f1dc9f; }
+.estado.escudo { border-color: #6fc3ff; color: #bfe4ff; }
+
+/* Mensaje de combate: hasta 3 líneas, cerca de los luchadores */
+#mensaje-combate { top: 63.5%; font-size: 1.5cqw; line-height: 1.2; max-height: 5.6cqw; overflow: hidden; }
+
+/* Panel de acciones: 4 habilidades + clase + huir */
+#acciones { bottom: 4.5%; gap: .6cqw; }
+#info-accion { min-height: 3.2cqw; font-size: 1.15cqw; line-height: 1.25; font-style: italic; opacity: .85; padding: 0 .2cqw; }
+#rejilla-skills { display: grid; grid-template-columns: 1fr 1fr; gap: .6cqw; }
+#acciones .skill { display: flex; justify-content: space-between; align-items: center; gap: .6cqw; padding: .55cqw .9cqw; font-size: 1.3cqw; text-align: left; }
+#acciones .skill .sk-datos { font-size: 1.1cqw; opacity: .8; white-space: nowrap; }
+#acciones .skill .sk-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-clase { display: flex; gap: .6cqw; margin-top: .6cqw; }
+.fila-clase .boton { flex: 1; padding: .55cqw .9cqw; font-size: 1.35cqw; text-align: center; }
+#btn-clase { border-color: var(--oro); }
+#acciones-principal, #acciones-negar { display: flex; flex-direction: column; }
+#acciones-negar[hidden], #acciones-principal[hidden] { display: none; }
+
+/* ======================================================================
+   Menú de habilidades (equipar)
+   ====================================================================== */
+#equipar-panel {
+  position: absolute; right: 5%; top: 11%; width: 46%; bottom: 12%; display: flex; flex-direction: column; gap: .8cqw;
+  padding: 1.4cqw 1.8cqw; background: rgba(13,16,36,.92); border: 1px solid var(--oro); pointer-events: auto;
+}
+.volver-abajo { position: absolute; right: 5%; bottom: 4.5%; width: 46%; padding: .9cqw; text-align: center; }
+.eq-cabecera { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--fuente-titulo); }
+.eq-cabecera strong { font-size: 2.3cqw; color: var(--oro); } .eq-cabecera span { font-size: 1.4cqw; opacity: .85; }
+.eq-ranuras { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6cqw; }
+.ranura { display: block; padding: .6cqw .5cqw; font: inherit; font-size: 1.25cqw; text-align: center; color: inherit; border: 1px dashed rgba(239,227,194,.35); opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranura.llena { opacity: 1; border: 1px solid var(--oro); background: rgba(217,180,90,.12); cursor: pointer; }
+.ranura.sel { background: rgba(217,180,90,.3); }
+.eq-pestanas { display: flex; gap: .6cqw; }
+.pestana-eq { flex: 1; padding: .5cqw; font: inherit; font-size: 1.3cqw; color: inherit; background: transparent; border: 1px solid rgba(239,227,194,.35); cursor: pointer; }
+.pestana-eq.activa { border-color: var(--oro); color: var(--oro); background: rgba(217,180,90,.12); }
+.eq-lista { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .35cqw; padding-right: .3cqw; }
+.fila-hab { display: flex; justify-content: space-between; align-items: baseline; padding: .5cqw .9cqw; font: inherit; font-size: 1.4cqw; color: inherit; text-align: left; cursor: pointer; background: rgba(26,31,61,.7); border: 1px solid rgba(239,227,194,.2); }
+.fila-hab small { font-size: 1.1cqw; opacity: .75; }
+.fila-hab.equipada { border-left: .4cqw solid #6fd08c; }
+.fila-hab.sel { border-color: var(--oro); background: rgba(217,180,90,.18); }
+.fila-hab:hover, .ranura.llena:hover, .pestana-eq:hover { border-color: var(--oro); }
+.eq-detalle { flex: 0 0 auto; min-height: 17cqw; padding: .9cqw 1.1cqw; background: rgba(5,6,15,.6); border: 1px solid rgba(217,180,90,.4); font-size: 1.3cqw; line-height: 1.35; position: relative; }
+.eq-detalle h3 { margin: 0 0 .3cqw; font: 700 1.8cqw var(--fuente-titulo); letter-spacing: .04em; color: var(--oro); }
+.eq-detalle p { margin: .3cqw 0; }
+.etq { font: 600 1.1cqw var(--fuente-texto); letter-spacing: .06em; padding: .1cqw .5cqw; border: 1px solid rgba(239,227,194,.4); margin-left: .5cqw; vertical-align: middle; }
+.etq.afin { border-color: var(--oro); color: var(--oro); }
+.det-datos { color: #cfd6ff; font-weight: 600; }
+.det-afin { color: #aef0c1; } .det-pasiva { color: #f1dc9f; }
+.det-boton { position: absolute; right: 1cqw; bottom: 1cqw; padding: .5cqw 1.8cqw; font-size: 1.4cqw; text-align: center; }
+.equipar-vacio { margin: auto; text-align: center; font-size: 1.8cqw; line-height: 1.6; opacity: .85; }
+#acciones .fila-clase .boton { font-size: 1.3cqw; padding: .55cqw .6cqw; text-align: center; white-space: nowrap; }
+#acciones .fila-clase .boton:disabled { opacity: .4; }
+#hud-enemigo { top: 10%; }

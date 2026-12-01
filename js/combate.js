@@ -2,7 +2,12 @@
 import { estado, personajeActual } from "./estado.js";
 import { ENEMIGOS } from "./data/enemigos.js";
 import { TIPOS, ACCIONES } from "./data/tipos.js";
-import { crearBatalla, ejecutarAccion, accionSecundaria } from "./reglas.js";
+import { HABILIDADES } from "./data/habilidades.js";
+import { ESTADOS } from "./data/estados.js";
+import { MOVIMIENTOS } from "./data/movimientos.js";
+import { IMPULSO } from "./data/combate.js";
+import { crearBatalla, ejecutarAccion, turnoEnemigo as turnoEnemigoReglas, infoClase, probNegar, probAcierto, resumenHabilidad, estimarMovimiento } from "./reglas.js";
+import { equipadasDe } from "./equipar.js";
 import { sonidoClick } from "./audio.js";
 import { mostrarPantalla } from "./pantallas.js";
 import { registrarVisto, registrarDerrota, registrarMuerte, completarCapitulo, registrarRecordInfinito, datos } from "./guardado.js";
@@ -30,7 +35,7 @@ export function iniciarCombate(cap) {
   rachaInfinita = null;
   capitulo = cap;
   const p = personajeActual(), e = ENEMIGOS[cap.enemigo];
-  estado.batalla = crearBatalla(p, e);
+  estado.batalla = crearBatalla(p, e, equipadasDe(p.id));
   $("resultado").hidden = true;
   $("resultado-detalle").textContent = "";
   $("racha-hud").hidden = true;
@@ -84,7 +89,7 @@ function iniciarOleada(vidaJugador) {
   const idEnemigo = siguienteEnemigoInfinito();
   capitulo = { ...rachaInfinita.capituloBase, enemigo: idEnemigo };
   const p = personajeActual(), e = ENEMIGOS[idEnemigo];
-  estado.batalla = crearBatalla(p, e);
+  estado.batalla = crearBatalla(p, e, equipadasDe(p.id));
   if (vidaJugador !== null) estado.batalla.jugador.vida = Math.max(1, Math.min(vidaJugador, estado.batalla.jugador.vidaMax));
   estado.batalla.t0 = performance.now();
   $("resultado").hidden = true;
@@ -122,6 +127,74 @@ function pintarVida(prefijo, u) {
   barra.style.background = r > .5 ? "#5cb85c" : r > .25 ? "#d9b45a" : "#d8512b";
 }
 
+// Etiquetas de estados, escudo y bonos activos de un luchador
+function etiquetas(u) {
+  const t = [];
+  if (u.guardia) t.push(`<span class="estado buff" title="Reduce a la mitad el siguiente daño">Guardia</span>`);
+  if (u.bonoGolpe > 1) t.push(`<span class="estado buff" title="Tu próxima habilidad hace más daño">Golpe ×${u.bonoGolpe}</span>`);
+  if (u.negar) t.push(`<span class="estado buff" title="Intento de anular el siguiente turno enemigo">Negar ${Math.round(u.negar.prob * 100)}%</span>`);
+  if (u.escudo) t.push(`<span class="estado escudo" title="Escudo">Escudo ${u.escudo.valor}</span>`);
+  for (const s of u.estados) {
+    const d = ESTADOS[s.id];
+    t.push(`<span class="estado ${d.tipo}" title="${d.nombre}: ${s.turnos} turno(s)">${d.nombre}${s.stacks > 1 ? ` ×${s.stacks}` : ""} · ${s.turnos}</span>`);
+  }
+  return t.join("");
+}
+
+function pintarEnemigoExtra(b) {
+  const e = b.enemigo;
+  const barra = $("e-break"), caja = $("e-break-caja");
+  caja.hidden = !e.break;
+  if (e.break) {
+    barra.style.width = (e.roto ? 0 : e.break.actual / e.break.max * 100) + "%";
+    $("e-break-texto").textContent = e.roto ? "¡ROTO!" : `BREAK ${Math.round(e.break.actual)}/${e.break.max}${e.resistBreak ? " · resistente" : ""}`;
+    caja.classList.toggle("roto", !!e.roto);
+  }
+  const int = e.intencion, m = int && MOVIMIENTOS[int.mov], el = $("e-intencion");
+  if (e.roto) { el.textContent = "Aturdido"; el.className = "aturdido"; }
+  else if (!m) { el.textContent = "…"; el.className = ""; }
+  else {
+    const dmg = estimarMovimiento(b, int.mov);
+    el.textContent = `${m.nombre} ▸ ${int.cuenta}${dmg ? ` · ~${dmg}` : ""}`;
+    el.className = (m.danioPorcentajeVidaMax || int.cuenta > 1) ? "peligro" : "";
+    el.title = (m.aviso ? `El enemigo ${m.aviso}. ` : "") + (dmg ? `Daño estimado antes de Guardia y escudo: ${dmg}. ` : "")
+      + (m.evadible === false ? "No se puede evadir. " : "") + (m.guardable === false ? "La Guardia no lo reduce. " : "");
+  }
+  $("e-estados").innerHTML = etiquetas(e);
+}
+
+// Botones de habilidades: nombre, probabilidad de acertar y usos que quedan
+function pintarAcciones(b) {
+  const j = b.jugador, e = b.enemigo, miTurno = b.turno === "jugador";
+  document.querySelectorAll("#rejilla-skills .skill").forEach((btn, i) => {
+    const slot = j.slots[i];
+    if (!slot) { btn.innerHTML = `<span class="sk-nombre">— vacío —</span>`; btn.disabled = true; btn.dataset.info = "Ranura libre: equipa habilidades desde el menú principal."; return; }
+    const h = HABILIDADES[slot.id], r = resumenHabilidad(j.tipo, slot.id);
+    const alRival = (r.potencia > 0 || r.break > 0 || (h.efectos ?? []).some((x) => x.objetivo === "rival"));
+    const prob = alRival ? `${Math.round(probAcierto(j, e, h.precision))}%` : "—";
+    const paso = j.combo?.id === slot.id ? ` (${j.combo.paso + 1}/${r.pasos})` : "";
+    btn.innerHTML = `<span class="sk-nombre">${h.nombre}${paso}</span><span class="sk-datos">${prob} · ${slot.usos ?? "∞"}</span>`;
+    btn.disabled = !miTurno || (slot.usos !== null && slot.usos <= 0);
+    btn.dataset.info = `${h.descripcion}${r.afin && h.afin?.texto ? " ★ " + h.afin.texto : ""}`
+      + (r.potencia ? ` Potencia ×${r.potencia}.` : "") + (r.break ? ` Break ${r.break}.` : "");
+  });
+  // botón de clase
+  const ci = infoClase(j), btnC = $("btn-clase"), A = ACCIONES[ci.id];
+  btnC.textContent = ci.id === "negar" ? `Negar ▸` : `${A.nombre} · ${ci.coste}`;
+  btnC.disabled = !miTurno || !ci.usable;
+  btnC.dataset.info = A.info + (ci.usable ? "" : " (Impulso insuficiente)");
+  // submenú de Negar
+  for (const n of [1, 2, 3]) {
+    const bn = $("negar-" + n);
+    bn.textContent = `Negar ×${n} · ${Math.round(probNegar(j, n) * 100)}%`;
+    bn.disabled = !miTurno || j.impulso < n;
+  }
+  const huir = $("btn-huir");
+  huir.textContent = rachaInfinita ? "Terminar racha" : ACCIONES.huir.nombre;
+  huir.disabled = !miTurno; huir.dataset.info = rachaInfinita ? "Finaliza la racha actual sin registrar una muerte" : ACCIONES.huir.info;
+  if (!miTurno || ci.id !== "negar") { $("acciones-negar").hidden = true; $("acciones-principal").hidden = false; }
+}
+
 function refrescar() {
   const b = estado.batalla;
   if (!b) return;
@@ -132,15 +205,11 @@ function refrescar() {
     const activo = b.turno === k;
     return `<span class="turno${activo ? " activo" : ""}">${b[k].nombre}${activo && b.restantes > 1 ? ` ×${b.restantes}` : ""}</span>`;
   }).join("");
-  const secundaria = accionSecundaria(b.jugador);
-  for (const btn of document.querySelectorAll("#acciones button")) {
-    if (btn.id === "btn-secundaria") btn.dataset.accion = secundaria;
-    const accion = btn.dataset.accion;
-    const a = ACCIONES[accion];
-    btn.textContent = accion === "huir" && rachaInfinita ? "Terminar racha" : a.nombre;
-    btn.title = accion === "huir" && rachaInfinita ? "Finaliza la racha actual sin registrar una muerte" : a.info;
-    btn.disabled = b.turno !== "jugador";
-  }
+  // Impulso: 3 segmentos que se vacían al gastarlos
+  $("j-impulso").innerHTML = Array.from({ length: IMPULSO.segmentos }, (_, i) => `<i class="${i < b.jugador.impulso ? "lleno" : ""}"></i>`).join("");
+  $("j-estados").innerHTML = etiquetas(b.jugador);
+  pintarEnemigoExtra(b);
+  pintarAcciones(b);
   actualizarRachaHud();
 }
 
@@ -149,14 +218,16 @@ function actuar(accion) {
   if (!b || b.turno !== "jugador") return;
   sonidoClick();
   if (accion === "huir") return rachaInfinita ? finalizarRacha(false) : salir();
-  mensaje(ejecutarAccion(b, "jugador", accion));
+  const msg = ejecutarAccion(b, accion);
+  if (msg === "") return refrescar();
+  mensaje(msg);
   siguiente();
 }
 
 function turnoEnemigo() {
   const b = estado.batalla;
   if (!b || b.turno !== "enemigo") return;
-  mensaje(ejecutarAccion(b, "enemigo", "atacar"));
+  mensaje(turnoEnemigoReglas(b));
   siguiente();
 }
 
@@ -229,8 +300,20 @@ function salir() {
 }
 
 export function prepararCombate() {
-  for (const btn of document.querySelectorAll("#acciones button"))
-    btn.addEventListener("click", () => actuar(btn.dataset.accion));
+  document.querySelectorAll("#rejilla-skills .skill").forEach((btn, i) =>
+    btn.addEventListener("click", () => { const sl = estado.batalla?.jugador.slots[i]; if (sl) actuar({ tipo: "habilidad", id: sl.id }); }));
+  $("btn-clase").addEventListener("click", () => {
+    const b = estado.batalla; if (!b || b.turno !== "jugador") return;
+    if (infoClase(b.jugador).id === "negar") { sonidoClick(); $("acciones-principal").hidden = true; $("acciones-negar").hidden = false; }
+    else actuar({ tipo: "clase" });
+  });
+  for (const n of [1, 2, 3]) $("negar-" + n).addEventListener("click", () => { $("acciones-negar").hidden = true; $("acciones-principal").hidden = false; actuar({ tipo: "clase", n }); });
+  $("negar-cancelar").addEventListener("click", () => { sonidoClick(); $("acciones-negar").hidden = true; $("acciones-principal").hidden = false; });
+  $("btn-huir").addEventListener("click", () => actuar("huir"));
+  // línea de ayuda al pasar el ratón (o enfocar) por un botón
+  const ayuda = (e) => { const bt = e.target.closest("button[data-info]"); $("info-accion").textContent = bt ? bt.dataset.info : ""; };
+  $("acciones").addEventListener("mouseover", ayuda); $("acciones").addEventListener("focusin", ayuda);
+  $("acciones").addEventListener("mouseleave", () => { $("info-accion").textContent = ""; });
   $("btn-reintentar").addEventListener("click", () => {
     sonidoClick(); clearTimeout(espera);
     if (rachaInfinita) iniciarModoInfinito(rachaInfinita.capituloBase);

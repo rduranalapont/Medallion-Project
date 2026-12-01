@@ -9,6 +9,7 @@ const DEFECTO = {
   version: 2,
   modificado: 0,                      // marca de tiempo del último guardado (decide qué copia es más reciente)
   introVista: false,                  // true = ya se vio la introducción (cinemática de la primera vez)
+  equipadas: {},                      // habilidades equipadas por personaje: { idPersonaje: [ids] } (luego irán en el .json de cada medalla)
   ultimoPersonaje: null,              // última medalla cargada (se recupera al abrir; sin NFC es lo que hay)
   tiempoJugado: 0,                    // segundos
   invocaciones: { total: 0, porPersonaje: {} },

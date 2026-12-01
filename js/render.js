@@ -169,8 +169,8 @@ function dibujarLuchador(u, x, y, esEnemigo, e = 1) {
 function dibujarCombate() {
   const b = estado.batalla; if (!b) return;
   const e = progreso((b.t0 ?? 0) + 150, 700);
-  dibujarLuchador(b.jugador, 200, 260, false, e);
-  dibujarLuchador(b.enemigo, 740, 260, true, e);
+  dibujarLuchador(b.jugador, 200, 268, false, e);
+  dibujarLuchador(b.enemigo, 740, 268, true, e);
 }
 
 // ---------- Escenas de diálogo ----------

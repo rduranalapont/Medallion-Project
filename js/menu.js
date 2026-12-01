@@ -9,6 +9,7 @@ import { mostrarPantalla } from "./pantallas.js";
 import { reproducirEscena } from "./escenas.js";
 import { iniciarCapitulo as empezarCapitulo } from "./combate.js";
 import { iniciarBestiario } from "./bestiario.js";
+import { iniciarEquipar } from "./equipar.js";
 
 const $ = (id) => document.getElementById(id);
 let temporizadorAviso;
@@ -40,6 +41,7 @@ function crearPrincipal() {
     sonidoClick();
     if (!datos.introVista) iniciarIntro(); else mostrarPantalla("capitulos");   // la primera vez: cinemática
   });
+  $("op-equipar").addEventListener("click", () => { sonidoClick(); mostrarPantalla("equipar"); });
   $("op-bestiario").addEventListener("click", () => { sonidoClick(); mostrarPantalla("bestiario"); });
   $("op-ajustes").addEventListener("click", () => { sonidoClick(); mostrarPantalla("ajustes"); });
 }
@@ -197,7 +199,7 @@ function crearBarraSuperior() {
 }
 
 export function iniciarMenu() {
-  crearTitulo(); crearPrincipal(); crearCapitulos(); crearAjustes(); crearDisquete(); crearBarraSuperior(); iniciarBestiario();
+  crearTitulo(); crearPrincipal(); crearCapitulos(); crearAjustes(); crearDisquete(); crearBarraSuperior(); iniciarBestiario(); iniciarEquipar();
   actualizarSilencio(); mostrarPersonaje();
   document.addEventListener("personaje-cambiado", mostrarPersonaje);
   document.addEventListener("pantalla", (e) => { if (e.detail === "capitulos") actualizarCapitulos(); });   // al volver: ✓ en los completados
